@@ -5,7 +5,7 @@ description = "Default template for PDM package"
 authors = [
     {name = "Ahmad Rahima", email = "ahmadrahimaim@gmail.com"},
 ]
-dependencies = []
+dependencies = ["http-router>=5.0.8"]
 requires-python = "==3.13.*"
 readme = "README.md"
 license = {text = "MIT"}

@@ -2,6 +2,7 @@
 
 from http import server
 from dataclasses import dataclass
+import http_router
 import argparse
 import logging
 import sys
