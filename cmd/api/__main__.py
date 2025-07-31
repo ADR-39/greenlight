@@ -2,33 +2,52 @@
 
 from http import server
 from dataclasses import dataclass
-import http_router
+from http_router import Router
 import argparse
 import logging
 import sys
+
+from .healthcheck import HealthcheckApi
+from .helper_types import Application, Config
+from .router import router
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger()
 
 
-@dataclass(frozen=True)
-class Config:
-    port: int
-    env: str
+# the mixins host class for Application
+class GreenlightApplication(Application, HealthcheckApi):
+    pass
 
-@dataclass(frozen=True)
-class Application:
-    config: Config
 
 class GreenlightHttpRequestHandler(server.BaseHTTPRequestHandler):
     """The custom greenlight implemenation of BaseHTTPRequestHandler"""
 
-    def do_GET(self):
-        logger.info(f"Client Addr: {self.client_address}")
-        self.send_response(200, "OK")
-        self.send_header("Content-Type", "plain/text")
-        self.end_headers()
-        self.wfile.write(b"greenlight works\n")
+    def __init__(self, app: GreenlightApplication, *args):
+        self.app = app
+        super().__init__(*args) # NOTE: delay after app assignment
+
+    def handle_request(self):
+        fn = router(self.path, method=self.command)
+        if fn.target:
+            fn.target(self.app, self)
+
+    # support all required http methods
+    def do_GET(self):    self.handle_request()
+    def do_POST(self):   self.handle_request()
+    def do_PUT(self):    self.handle_request()
+    def do_PATCH(self):  self.handle_request()
+    def do_DELETE(self): self.handle_request()
+    def do_HEAD(self):   self.handle_request()
+
+    @classmethod
+    def base_factory(cls, app: GreenlightApplication):
+        def fn(*args):
+            return cls(app, *args)
+
+        return fn
+
 
 def main():
     argparser = argparse.ArgumentParser(prog='greenlight',
@@ -39,10 +58,11 @@ def main():
                            choices=['staging', 'development', 'production'])
     args = argparser.parse_args(sys.argv[1:])
 
-    app = Application(config=Config(**vars(args)))
+    app = GreenlightApplication(config=Config(**vars(args)))
 
-    srv = server.HTTPServer(('', 4000), GreenlightHttpRequestHandler)
+    srv = server.HTTPServer(('', 4000), GreenlightHttpRequestHandler.base_factory(app))
     srv.serve_forever()
+
 
 if __name__ == '__main__':
     try:
