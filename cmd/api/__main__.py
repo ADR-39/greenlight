@@ -7,7 +7,7 @@ import argparse
 import logging
 import sys
 
-from cmd.api.helpers import JsonWriterMixin
+from cmd.api.helpers import JsonMixin
 from cmd.api.movies import MoviesApiMixin
 from .healthcheck import HealthcheckApi
 from .helper_types import Application, Config
@@ -18,7 +18,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger()
 
 
-class GreenlightApplication(Application, HealthcheckApi, MoviesApiMixin, JsonWriterMixin):
+class GreenlightApplication(Application, HealthcheckApi, MoviesApiMixin, JsonMixin):
     pass
 
 

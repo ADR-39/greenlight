@@ -11,24 +11,51 @@ def forbid_direct_instantiation(self, abstract_cls):
 
 
 @runtime_checkable
-class ProvidesJsonWriter(Protocol):
+class ProvidesJsonMixin(Protocol):
     def write_json(self, status: http.HTTPStatus, data: Mapping,
                    headers: Mapping[str, str], handler: server.BaseHTTPRequestHandler): ...
+    def read_json(self, handler: server.BaseHTTPRequestHandler) -> dict: ...
 
 
-class JsonWriterMixin:
+class JsonMixinReadException(RuntimeError):
+        def __init__(self, msg: str, /, status=http.HTTPStatus.BAD_REQUEST):
+            super().__init__(msg, status)
+            self.status = status
+            self.msg = msg
+
+
+class JsonMixin:
     def __init__(self, *args, **kwargs):
-        forbid_direct_instantiation(self, JsonWriterMixin)
+        forbid_direct_instantiation(self, JsonMixin)
         super().__init__(*args, **kwargs)
 
     def write_json(self, status: http.HTTPStatus, data: Mapping,
                    headers: Mapping[str, str], handler: server.BaseHTTPRequestHandler):
         handler.send_response(status)
         handler.send_header('Content-Type', 'application/json')
-        for k, v in headers:
+        for k, v in headers.items():
             handler.send_header(k, v)
         handler.end_headers()
 
         js = json.JSONEncoder(indent=4).encode(data)
         handler.wfile.write(js.encode())
         handler.wfile.write(b'\n')
+
+    def read_json(self, handler: server.BaseHTTPRequestHandler) -> dict:
+        try:
+            MAX_BYTES = 1_048_576 # 1MiB
+            cont_len = int(handler.headers.get('Content-Length', 0))
+            if cont_len > MAX_BYTES:
+                raise JsonMixinReadException("Payload Too Large",
+                                        status=http.HTTPStatus.CONTENT_TOO_LARGE)
+
+            b = handler.rfile.read(cont_len)
+            if len(b) != cont_len:
+                raise JsonMixinReadException("Content-Length Mismatch")
+
+            movie = json.JSONDecoder().decode(b.decode())
+            return movie
+        except json.JSONDecodeError as e:
+            raise JsonMixinReadException(f"body contains badly-formed JSON (at character {e.pos})")
+        except ValueError:
+            raise JsonMixinReadException(f"request contains bad data")
