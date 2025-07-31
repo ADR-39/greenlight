@@ -1,0 +1,34 @@
+import http
+from http import server
+from io import FileIO
+import json
+from typing import Mapping, Protocol, runtime_checkable
+
+
+def forbid_direct_instantiation(self, abstract_cls):
+        if self.__class__ is abstract_cls: # direct instantiation
+            raise NotImplementedError("This is a mixin class - inherit it, don't instantiate")
+
+
+@runtime_checkable
+class ProvidesJsonWriter(Protocol):
+    def write_json(self, status: http.HTTPStatus, data: Mapping,
+                   headers: Mapping[str, str], handler: server.BaseHTTPRequestHandler): ...
+
+
+class JsonWriterMixin:
+    def __init__(self, *args, **kwargs):
+        forbid_direct_instantiation(self, JsonWriterMixin)
+        super().__init__(*args, **kwargs)
+
+    def write_json(self, status: http.HTTPStatus, data: Mapping,
+                   headers: Mapping[str, str], handler: server.BaseHTTPRequestHandler):
+        handler.send_response(status)
+        handler.send_header('Content-Type', 'application/json')
+        for k, v in headers:
+            handler.send_header(k, v)
+        handler.end_headers()
+
+        js = json.JSONEncoder(indent=4).encode(data)
+        handler.wfile.write(js.encode())
+        handler.wfile.write(b'\n')

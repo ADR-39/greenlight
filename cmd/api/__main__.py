@@ -7,6 +7,8 @@ import argparse
 import logging
 import sys
 
+from cmd.api.helpers import JsonWriterMixin
+from cmd.api.movies import MoviesApiMixin
 from .healthcheck import HealthcheckApi
 from .helper_types import Application, Config
 from .router import router
@@ -16,8 +18,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger()
 
 
-# the mixins host class for Application
-class GreenlightApplication(Application, HealthcheckApi):
+class GreenlightApplication(Application, HealthcheckApi, MoviesApiMixin, JsonWriterMixin):
     pass
 
 
