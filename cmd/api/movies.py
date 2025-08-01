@@ -3,6 +3,7 @@ import http
 import time
 import json
 
+from cmd.api import errors
 from cmd.api.helpers import JsonMixinReadException, ProvidesJsonMixin, forbid_direct_instantiation
 from core.data.movies import Movie
 
@@ -17,7 +18,8 @@ class MoviesApiMixin:
             raise TypeError("Host class must provide `JsonWriter`")
 
     @router.router('/v1/movies/{id}', methods=['GET'])
-    def show_movie(self: ProvidesJsonMixin, handler: server.BaseHTTPRequestHandler):
+    def show_movie(self: ProvidesJsonMixin,
+                   handler: server.BaseHTTPRequestHandler):
         movie = Movie(id=1,
                       # TODO: avoid created_at json dump
                       created_at=time.time(),
@@ -39,7 +41,8 @@ class MoviesApiMixin:
         handler.wfile.write(b"Not Implemented")
 
     @router.router('/v1/movies', methods=['POST'])
-    def create_movie(self: ProvidesJsonMixin, handler: server.BaseHTTPRequestHandler):
+    def create_movie(self: ProvidesJsonMixin,
+                     handler: server.BaseHTTPRequestHandler):
         try:
             movie = self.read_json(handler)
 
@@ -48,10 +51,9 @@ class MoviesApiMixin:
                             handler=handler,
                             headers={"Location": f"/v1/movies/{movie['id']}"})
         except JsonMixinReadException as e:
-            handler.send_error(e.status, e.msg)
-        except:
-            handler.send_error(http.HTTPStatus.INTERNAL_SERVER_ERROR, "Failed to create movie")
-
+            errors.send_error_response(self, e.status, handler, e.msg)
+        except BaseException:
+            errors.send_internal_server_error_response(self, handler)
 
     @router.router('/v1/movies/{id}', methods=['PATCH'])
     def update_movie(self, handler: server.BaseHTTPRequestHandler):

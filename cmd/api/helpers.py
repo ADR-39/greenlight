@@ -18,10 +18,10 @@ class ProvidesJsonMixin(Protocol):
 
 
 class JsonMixinReadException(RuntimeError):
-        def __init__(self, msg: str, /, status=http.HTTPStatus.BAD_REQUEST):
-            super().__init__(msg, status)
-            self.status = status
-            self.msg = msg
+    def __init__(self, msg: str, /, status=http.HTTPStatus.BAD_REQUEST):
+        super().__init__(msg, status)
+        self.status = status
+        self.msg = msg
 
 
 class JsonMixin:
