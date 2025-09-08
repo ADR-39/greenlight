@@ -1,14 +1,14 @@
-from dataclasses import dataclass
-import time
+from datetime import datetime
+from pydantic import BaseModel, Field, PlainSerializer, field_serializer
+
+from .runtime import Runtime
 
 
-@dataclass
-class Movie:
+class Movie(BaseModel):
     id: int
-    created_at: float
+    created_at: datetime = Field(default_factory=datetime.now, exclude=True)
     title: str
     year: int
-    # TODO: change to Runtime later on
-    runtime: str
+    runtime: Runtime
     genres: list[str]
     version: int
