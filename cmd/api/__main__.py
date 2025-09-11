@@ -1,72 +1,61 @@
 #!/usr/bin/env python3
-
-from http import server
-from dataclasses import dataclass
-from http_router import Router
 import argparse
 import logging
 import sys
+from dataclasses import dataclass
+from http import server
+from typing import Mapping
+from dependency_injector.wiring import Provide, inject
+from http_router import Router
 
-from cmd.api.helpers import JsonMixin
-from cmd.api.movies import MoviesApiMixin
-from .healthcheck import HealthcheckApi
+from .containers import Container
+from .healthcheck import Healthcheck
 from .helper_types import Application, Config
+from .helpers import JsonHelper
+from .movies import MoviesApi
 from .router import router
+from .servers import GreenlightHttpRequestHandler
 
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger()
 
 
-class GreenlightApplication(Application, HealthcheckApi, MoviesApiMixin, JsonMixin):
-    pass
+@inject
+def main(
+        app=Provide[Container.app],
+        req_inst_map=Provide[Container.req_inst_map],
+):
+    srv = server.HTTPServer(
+        ('', 4000),
+        GreenlightHttpRequestHandler.base_factory(app, req_inst_map),
+    )
+    srv.serve_forever()
 
 
-class GreenlightHttpRequestHandler(server.BaseHTTPRequestHandler):
-    """The custom greenlight implemenation of BaseHTTPRequestHandler"""
-
-    def __init__(self, app: GreenlightApplication, *args):
-        self.app = app
-        super().__init__(*args) # NOTE: delay after app assignment
-
-    def handle_request(self):
-        fn = router(self.path, method=self.command)
-        if fn.target:
-            fn.target(self.app, self)
-
-    # support all required http methods
-    def do_GET(self):    self.handle_request()
-    def do_POST(self):   self.handle_request()
-    def do_PUT(self):    self.handle_request()
-    def do_PATCH(self):  self.handle_request()
-    def do_DELETE(self): self.handle_request()
-    def do_HEAD(self):   self.handle_request()
-
-    @classmethod
-    def base_factory(cls, app: GreenlightApplication):
-        def fn(*args):
-            return cls(app, *args)
-
-        return fn
-
-
-def main():
+def parse_args():
     argparser = argparse.ArgumentParser(prog='greenlight',
                                         description="Greenlight server port to Python")
     argparser.add_argument('--port', type=int, default=4000, help="API server port")
     argparser.add_argument('--env', type=str, default='development',
-                           help="Environment (staging|development|production)",
-                           choices=['staging', 'development', 'production'])
+                        help="Environment (staging|development|production)",
+                        choices=['staging', 'development', 'production'])
     args = argparser.parse_args(sys.argv[1:])
+    return args
 
-    app = GreenlightApplication(config=Config(**vars(args)))
 
-    srv = server.HTTPServer(('', 4000), GreenlightHttpRequestHandler.base_factory(app))
-    srv.serve_forever()
+def setup_container(*, config: Mapping):
+    container = Container()
+    container.config.from_value(config)
+    container.wire(modules=[sys.modules[__name__]])
+
+    return container
 
 
 if __name__ == '__main__':
     try:
+        args = parse_args()
+        container = setup_container(config=vars(args))
         main()
     except KeyboardInterrupt:
         logger.info("Shutting down greenlight server..")

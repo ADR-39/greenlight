@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date
 from pydantic import BaseModel, Field, PlainSerializer, field_serializer
 
 from .runtime import Runtime
@@ -6,7 +6,6 @@ from .runtime import Runtime
 
 class Movie(BaseModel):
     id: int
-    created_at: datetime = Field(default_factory=datetime.now, exclude=True)
     title: str
     year: int
     runtime: Runtime
