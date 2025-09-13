@@ -3,6 +3,8 @@ import http
 from datetime import date
 import json
 
+import psycopg2
+
 from .errors import ErrorHandler
 from .helpers import JsonHelper, JsonReadException
 from core.data.movies import Movie
@@ -12,9 +14,15 @@ from .router import router
 
 class MoviesApi:
 
-    def __init__(self, json_helper: JsonHelper, error_handler: ErrorHandler):
+    def __init__(
+            self,
+            json_helper: JsonHelper,
+            error_handler: ErrorHandler,
+            conn: psycopg2.extensions.connection,
+    ):
         self._json_helper = json_helper
         self._error_handler = error_handler
+        self._conn = conn;
 
     @router.router('/v1/movies/{id}', methods=['GET'])
     def show_movie(self, handler: server.BaseHTTPRequestHandler):

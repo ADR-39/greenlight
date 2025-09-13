@@ -1,4 +1,5 @@
 from dependency_injector import containers, providers
+import psycopg2
 
 from .errors import ErrorHandler
 from .healthcheck import Healthcheck
@@ -27,10 +28,16 @@ class Container(containers.DeclarativeContainer):
         )
     )
 
+    conn = providers.Singleton(
+        psycopg2.connect,
+        config.dsn,
+    ).set_attributes(autocommit=True)
+
     movies_api = providers.Singleton(
         MoviesApi,
         json_helper=json_helper,
         error_handler=error_handler,
+        conn=conn,
     )
 
     healthcheck_api = providers.Singleton(Healthcheck, app=app)

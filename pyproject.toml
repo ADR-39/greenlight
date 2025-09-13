@@ -5,7 +5,7 @@ description = "Default template for PDM package"
 authors = [
     {name = "Ahmad Rahima", email = "ahmadrahimaim@gmail.com"},
 ]
-dependencies = ["http-router>=5.0.8", "pydantic>=2.11.7", "dependency-injector>=4.48.1"]
+dependencies = ["http-router>=5.0.8", "pydantic>=2.11.7", "dependency-injector>=4.48.1", "psycopg2>=2.9.10", "dotenv>=0.9.9"]
 requires-python = "==3.13.*"
 readme = "README.md"
 license = {text = "MIT"}
@@ -13,3 +13,8 @@ license = {text = "MIT"}
 
 [tool.pdm]
 distribution = false
+
+[dependency-groups]
+dev = [
+    "types-psycopg2>=2.9.21.20250809",
+]

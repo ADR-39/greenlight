@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 import argparse
 import logging
+import os
 import sys
 from dataclasses import dataclass
 from http import server
 from typing import Mapping
 from dependency_injector.wiring import Provide, inject
 from http_router import Router
+from dotenv import load_dotenv
 
 from .containers import Container
 from .healthcheck import Healthcheck
@@ -47,6 +49,7 @@ def parse_args():
 def setup_container(*, config: Mapping):
     container = Container()
     container.config.from_value(config)
+    container.config.dsn.from_env('GREENLIGHTPY_DB_DSN')
     container.wire(modules=[sys.modules[__name__]])
 
     return container
@@ -54,6 +57,7 @@ def setup_container(*, config: Mapping):
 
 if __name__ == '__main__':
     try:
+        load_dotenv('.env')
         args = parse_args()
         container = setup_container(config=vars(args))
         main()
