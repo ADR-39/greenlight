@@ -45,3 +45,10 @@ class ErrorHandler:
     def send_rate_limit_exceeded_response(self, handler: server.BaseHTTPRequestHandler):
         msg = "rate limit exceeded"
         self.send_error_response(http.HTTPStatus.TOO_MANY_REQUESTS, handler, msg)
+
+    def send_failed_validation_response(
+            self,
+            handler: server.BaseHTTPRequestHandler,
+            errors: Mapping[str, str]
+    ):
+        self.send_error_response(http.HTTPStatus.UNPROCESSABLE_ENTITY, handler, repr(errors))

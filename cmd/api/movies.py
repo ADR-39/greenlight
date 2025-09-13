@@ -41,17 +41,20 @@ class MoviesApi:
     @router.router('/v1/movies', methods=['POST'])
     def create_movie(self, handler: server.BaseHTTPRequestHandler):
         try:
-            movie = self._json_helper.read_json(handler)
+            input = self._json_helper.read_json(handler)
+            movie = Movie(**input)
 
             self._json_helper.write_json(
                 status=http.HTTPStatus.OK,
-                data={"movie": movie},
+                data={"movie": movie.model_dump()},
                 handler=handler,
-                headers={"Location": f"/v1/movies/{movie['id']}"})
+                headers={"Location": f"/v1/movies/{movie['id']}"}
+            )
 
         except JsonReadException as e:
             self._error_handler.send_error_response(e.status, handler, e.msg)
-        except BaseException:
+        except BaseException as e:
+            print(e)
             self._error_handler.send_internal_server_error_response(handler)
 
     @router.router('/v1/movies/{id}', methods=['PATCH'])

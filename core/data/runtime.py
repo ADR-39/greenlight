@@ -3,6 +3,8 @@ from typing import Annotated
 from pydantic import PlainSerializer, PlainValidator
 
 
+class InvalidRuntimeFormat(ValueError):
+    pass
 
 def validate_runtime(input: str) -> str:
     pat = re.compile(r"""
@@ -11,7 +13,7 @@ def validate_runtime(input: str) -> str:
     """, re.X)
     match = pat.match(input)
     if not match:
-        return 0
+        raise InvalidRuntimeFormat('Invalid runtime format')
 
     return match.group(1)
 
