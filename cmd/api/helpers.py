@@ -1,7 +1,12 @@
+from abc import ABC, abstractmethod
 import http
 from http import server
 import json
-from typing import Mapping
+import re
+from typing import Mapping, override
+from urllib.parse import ParseResult, parse_qs, urlparse
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class JsonReadException(RuntimeError):
@@ -43,3 +48,65 @@ class JsonHelper:
             raise JsonReadException(f"body contains badly-formed JSON (at character {e.pos})")
         except ValueError:
             raise JsonReadException(f"request contains bad data")
+
+
+class ParamExtractorStrategy(ABC):
+    @abstractmethod
+    def read(self, param: str) -> str | None: ...
+
+
+class PathParamExtractorStrategy(ParamExtractorStrategy):
+
+    def __init__(self, path: str, pattern: re.Pattern[str]):
+        self._path = path
+        self._pattern = pattern
+
+    @override
+    def read(self, param: str) -> str | None:
+        return (m := self._pattern.match(self._path)) and m.group(param)
+
+
+class QueryParamExtractorStrategy(ParamExtractorStrategy):
+
+    def __init__(self, path: str):
+        parsed_url: ParseResult = urlparse(path)
+        self._query_params = {
+            k: v[0]
+            for k, v in parse_qs(parsed_url.query).items()
+        }
+
+    @override
+    def read(self, param: str) -> str | None:
+        return self._query_params.get(param, '')
+
+
+class ParamExtractor:
+
+    def __init__(self, strategy: ParamExtractorStrategy):
+        self._strategy = strategy
+
+    def _read(self, param: str):
+        return self._strategy.read(param)
+
+    def read_int(self, param: str, default=0):
+        try:
+            s = self._read(param)
+            if not s:
+                return default
+
+            return int(s)
+        except ValueError:
+            return default
+
+    def read_str(self, param: str, default=''):
+        s = self._read(param)
+        return default if not s else s
+
+    def read_csv(self, param: str, default=None):
+        if default is None:
+            default = []
+
+        csv = self._read(param)
+        return default if not csv else csv.split(',')
+
+

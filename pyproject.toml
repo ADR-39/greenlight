@@ -14,6 +14,10 @@ license = {text = "MIT"}
 [tool.pdm]
 distribution = false
 
+[tool.pdm.scripts]
+"start:prod" = "python -m cmd.api"
+"start:dev" = "nodemon -e py --exec python -m cmd.api"
+
 [dependency-groups]
 dev = [
     "types-psycopg2>=2.9.21.20250809",

@@ -1,6 +1,8 @@
 from dependency_injector import containers, providers
 import psycopg2
 
+from core.data.movies import MoviesModel
+
 from .errors import ErrorHandler
 from .healthcheck import Healthcheck
 from .helper_types import Application, Config
@@ -33,11 +35,16 @@ class Container(containers.DeclarativeContainer):
         config.dsn,
     ).set_attributes(autocommit=True)
 
+    movies_model = providers.Singleton(
+        MoviesModel,
+        conn=conn,
+    )
+
     movies_api = providers.Singleton(
         MoviesApi,
         json_helper=json_helper,
         error_handler=error_handler,
-        conn=conn,
+        movies_model=movies_model,
     )
 
     healthcheck_api = providers.Singleton(Healthcheck, app=app)
