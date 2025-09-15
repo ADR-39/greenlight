@@ -165,10 +165,8 @@ class MoviesModel:
                 VALUES (%s, %s, %s, %s)
                 RETURNING id, created_at, version
             """, (movie.title, movie.year, movie.runtime, movie.genres))
-            if not (m := curs.fetchone()):
-                return None
-
-            (movie.id, movie.created_at, movie.version) = m
+            if m := curs.fetchone():
+                (movie.id, movie.created_at, movie.version) = m
 
     def get(self, id: int):
         with self._conn.cursor() as curs:
