@@ -38,7 +38,7 @@ class MoviesApi:
 
         self._json_helper.write_json(
             status=http.HTTPStatus.OK,
-            data={"movie": movie and movie.model_dump()},
+            data={"movie": movie.model_dump()},
             handler=handler,
             headers={})
 
@@ -91,10 +91,6 @@ class MoviesApi:
 
         except JsonReadException as e:
             self._error_handler.send_error_response(e.status, handler, e.msg)
-        except BaseException as e:
-            print(type(e))
-            print(e)
-            self._error_handler.send_internal_server_error_response(handler)
 
     @router.router(MOVIES_ID_PAT, methods=['PATCH'])
     def update_movie(self, handler: server.BaseHTTPRequestHandler):

@@ -5,10 +5,9 @@ import psycopg2
 from pydantic import (BaseModel, Field, PlainSerializer, field_serializer,
                       field_validator, model_validator)
 
+from cmd.api.exceptions import RecordNotFoundError
+
 from .runtime import Runtime
-
-
-class RecordNotFoundError(RuntimeError): ...
 
 
 class ValidationErrors:
@@ -96,7 +95,7 @@ class Movie(BaseModel):
         validator.validate_genres(self.genres)
 
         if validator.errors:
-            raise ValueError(validator.errors)
+            raise ValueError(validator.errors.errors)
 
         return self
 
@@ -133,7 +132,7 @@ class PaginationFilters(BaseModel):
         validator.validate_sort(self.sort, self.sort_safe_list)
 
         if validator.errors:
-            raise ValueError(validator.errors)
+            raise ValueError(validator.errors.errors)
 
         return self
 
@@ -180,7 +179,7 @@ class MoviesModel:
                 WHERE id = %s
             """, (id,))
             if not (m := curs.fetchone()):
-                return None
+                raise RecordNotFoundError()
 
             kwargs = {
                 k: v

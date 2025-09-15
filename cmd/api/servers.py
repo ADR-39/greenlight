@@ -2,7 +2,10 @@ import inspect
 from collections.abc import Callable
 from http import server
 from typing import Any, Dict
-from http_router import Router
+from http_router import InvalidMethodError, NotFoundError, Router
+
+from cmd.api.errors import ErrorHandler
+from cmd.api.middleware import handle_http_error
 
 from .helper_types import Application
 from .router import router
@@ -40,24 +43,31 @@ class GreenlightHttpRequestHandler(server.BaseHTTPRequestHandler):
             self,
             app: Application,
             req_inst_map: RequestHandlerInstanceMap,
+            error_handler: ErrorHandler,
             *args,
     ):
         self._app = app
         self._req_inst_map = req_inst_map
+        self._error_handler = error_handler
         super().__init__(*args) # NOTE: delay after app assignment
 
 
     def handle_request(self):
-        match = router(self.path, method=self.command)
-        fn = match.target
-        if not fn:
-            return
+        try:
+            match = router(self.path, method=self.command)
+            fn = match.target
+            if not fn:
+                return
 
-        inst = self._req_inst_map.get(fn)
-        if not inst:
-            return
+            inst = self._req_inst_map.get(fn)
+            if not inst:
+                return
 
-        fn(inst, self)
+            handle_http_error(fn)(inst, self)
+        except NotFoundError:
+            self._error_handler.send_not_found_response(self)
+        except InvalidMethodError:
+            self._error_handler.send_method_not_allowed_response(self)
 
     # support all required http methods
     def do_GET(self):    self.handle_request()
@@ -72,8 +82,9 @@ class GreenlightHttpRequestHandler(server.BaseHTTPRequestHandler):
             cls,
             app: Application,
             req_inst_map: RequestHandlerInstanceMap,
+            error_handler: ErrorHandler,
     ):
         def fn(*args):
-            return cls(app, req_inst_map, *args)
+            return cls(app, req_inst_map, error_handler, *args)
 
         return fn

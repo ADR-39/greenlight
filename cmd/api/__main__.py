@@ -27,10 +27,11 @@ logger = logging.getLogger()
 def main(
         app=Provide[Container.app],
         req_inst_map=Provide[Container.req_inst_map],
+        error_handler=Provide[Container.error_handler],
 ):
     srv = server.HTTPServer(
         ('', 4000),
-        GreenlightHttpRequestHandler.base_factory(app, req_inst_map),
+        GreenlightHttpRequestHandler.base_factory(app, req_inst_map, error_handler),
     )
     srv.serve_forever()
 
@@ -50,7 +51,10 @@ def setup_container(*, config: Mapping):
     container = Container()
     container.config.from_value(config)
     container.config.dsn.from_env('GREENLIGHTPY_DB_DSN')
-    container.wire(modules=[sys.modules[__name__]])
+    container.wire(modules=[
+        sys.modules[__name__],
+        '.middleware',
+    ])
 
     return container
 
