@@ -1,13 +1,13 @@
 import inspect
 from collections.abc import Callable
 from http import server
-from typing import Any, Dict
-from http_router import InvalidMethodError, NotFoundError, Router
+from typing import Dict
 
-from cmd.api.errors import ErrorHandler
-from cmd.api.middleware import handle_http_error
+from http_router import InvalidMethodError, NotFoundError
 
+from .errors import ErrorHandler
 from .helper_types import Application
+from .middleware import handle_http_error
 from .router import router
 
 

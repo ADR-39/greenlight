@@ -1,13 +1,9 @@
 import http
-import json
 import re
-from datetime import date
 from http import server
-from urllib.parse import ParseResult, parse_qs, urlparse
 
-import psycopg2
-from core.data.movies import (Movie, MovieUpdate, MoviesModel, PaginationFilters,
-                              PaginationMetadata, RecordNotFoundError)
+from core.data.movies import (Movie, MoviesModel, MovieUpdate,
+                              PaginationFilters, RecordNotFoundError)
 
 from .errors import ErrorHandler
 from .helpers import (JsonHelper, JsonReadException, ParamExtractor,

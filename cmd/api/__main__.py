@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
 import argparse
 import logging
-import os
 import sys
-from dataclasses import dataclass
 from http import server
 from typing import Mapping
 from dependency_injector.wiring import Provide, inject
-from http_router import Router
 from dotenv import load_dotenv
 
 from .containers import Container
-from .healthcheck import Healthcheck
-from .helper_types import Application, Config
-from .helpers import JsonHelper
-from .movies import MoviesApi
-from .router import router
 from .servers import GreenlightHttpRequestHandler
 
 

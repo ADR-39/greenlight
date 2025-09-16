@@ -4,7 +4,7 @@ from .helper_types import Application
 from .router import router
 
 
-class Healthcheck:
+class HealthcheckApi:
     def __init__(self, app: Application):
         self._app = app
 

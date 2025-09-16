@@ -5,8 +5,8 @@ from typing import Callable
 from dependency_injector.wiring import Provide, inject
 from pydantic import ValidationError
 
-from .exceptions import HttpError, RecordNotFoundError
 from .errors import ErrorHandler
+from .exceptions import RecordNotFoundError
 
 
 @inject

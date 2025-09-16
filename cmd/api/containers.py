@@ -4,7 +4,7 @@ import psycopg2
 from core.data.movies import MoviesModel
 
 from .errors import ErrorHandler
-from .healthcheck import Healthcheck
+from .healthcheck import HealthcheckApi
 from .helper_types import Application, Config
 from .helpers import JsonHelper
 from .movies import MoviesApi
@@ -47,7 +47,7 @@ class Container(containers.DeclarativeContainer):
         movies_model=movies_model,
     )
 
-    healthcheck_api = providers.Singleton(Healthcheck, app=app)
+    healthcheck_api = providers.Singleton(HealthcheckApi, app=app)
 
     req_inst_map = providers.Singleton(
         RequestHandlerInstanceMap,

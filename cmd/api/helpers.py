@@ -1,12 +1,10 @@
-from abc import ABC, abstractmethod
 import http
-from http import server
 import json
 import re
+from abc import ABC, abstractmethod
+from http import server
 from typing import Mapping, override
 from urllib.parse import ParseResult, parse_qs, urlparse
-
-from pydantic import BaseModel, Field, field_validator
 
 
 class JsonReadException(RuntimeError):
