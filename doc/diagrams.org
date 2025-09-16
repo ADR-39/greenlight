@@ -1,0 +1,116 @@
+#+title: Diagrams
+
+* Class Diagram
+#+BEGIN_SRC mermaid :tangle "class-diagram.mmd"
+classDiagram
+  class Config {
+    +port: int
+    +env: str
+  }
+
+  class Application {
+    +config: Config
+  }
+
+  class HealthcheckApi {
+    -app: Application
+    +handle_healthcheck(handler: server.BaseHTTPRequestHandler)
+  }
+
+  class ErrorHandler {
+    -json_helper: JsonHelper
+    +send_error_response(status: http.HTTPStatus, handler: server.BaseHTTPRequestHandler, msg: str)
+    +send_not_found_response(handler: server.BaseHTTPRequestHandler)
+    +send_internal_server_error_response(handler: server.BaseHTTPRequestHandler)
+    +send_method_not_allowed_response(handler: server.BaseHTTPRequestHandler)
+    +send_bad_request_response(handler: server.BaseHTTPRequestHandler, msg: str)
+    +send_unprocessable_entity_response(handler: server.BaseHTTPRequestHandler, errors: Mapping[str, str])
+    +send_edit_conflict_response(handler: server.BaseHTTPRequestHandler)
+    +send_rate_limit_exceeded_response(handler: server.BaseHTTPRequestHandler)
+    +send_failed_validation_response(handler: server.BaseHTTPRequestHandler, errors: Mapping[str, str])
+  }
+
+  class JsonHelper {
+    +write_json(status: http.HTTPStatus, data: Mapping, headers: Mapping[str, str], handler: server.BaseHTTPRequestHandler)
+    +read_json(handler: server.BaseHTTPRequestHandler)
+  }
+
+  class ParamExtractorStrategy {
+    <<abstract>>
+    +read(param: str) : str | None
+  }
+
+  class PathParamExtractorStrategy {
+    -path: str
+    -pattern: re.Pattern[str]
+    +read(param: str) : str | None
+  }
+
+  class QueryParamExtractorStrategy {
+    -query_params: dict
+    +read(param: str) : str | None
+  }
+
+  class ParamExtractor {
+    -strategy: ParamExtractorStrategy
+    +read_int(param: str, default=0) : int
+    +read_str(param: str, default='') : str
+    +read_csv(param: str, default=None) : list
+  }
+
+  class MoviesApi {
+    +MOVIES_ID_PAT: re.Pattern[str]
+    -json_helper: JsonHelper
+    -error_handler: ErrorHandler
+    -movies_model: MoviesModel
+    +show_movie(handler: server.BaseHTTPRequestHandler)
+    +list_movies(handler: server.BaseHTTPRequestHandler)
+    +create_movie(handler: server.BaseHTTPRequestHandler)
+    +update_movie(handler: server.BaseHTTPRequestHandler)
+    +delete_movie(handler: server.BaseHTTPRequestHandler)
+  }
+
+  class RequestHandlerInstanceMap {
+    -api_services: list
+    -method_to_instance_map: Dict[Callable, type]
+    +get(method: Callable)
+  }
+
+  class GreenlightHttpRequestHandler {
+    -app: Application
+    -req_inst_map: RequestHandlerInstanceMap
+    -error_handler: ErrorHandler
+    +handle_request()
+    +do_GET()
+    +do_POST()
+    +do_PUT()
+    +do_PATCH()
+    +do_DELETE()
+    +do_HEAD()
+    +base_factory(app: Application, req_inst_map: RequestHandlerInstanceMap, error_handler: ErrorHandler)
+  }
+
+  class MoviesModel {
+    +conn: psycopg2.connection
+    +get(id: int) : Movie
+    +get_all(title: str, genres: list[str], pagination_filters: PaginationFilters) : tuple[list[Movie], PaginationMetadata]
+    +insert(movie: Movie)
+    +update(movie: Movie)
+    +delete(id: int)
+  }
+
+  Application "1" -- "1" Config : has
+  HealthcheckApi "1" -- "1" Application : uses
+  ErrorHandler "1" *-- JsonHelper : uses
+  ParamExtractor *-- ParamExtractorStrategy : uses
+  PathParamExtractorStrategy --|> ParamExtractorStrategy : implements
+  QueryParamExtractorStrategy --|> ParamExtractorStrategy : implements
+  MoviesApi "1" *-- JsonHelper : uses
+  MoviesApi "1" *-- ErrorHandler : uses
+  MoviesApi "1" *-- MoviesModel : uses
+  RequestHandlerInstanceMap "1" *-- MoviesApi : uses
+  RequestHandlerInstanceMap "1" *-- HealthcheckApi : uses
+  GreenlightHttpRequestHandler "1" *-- Application : uses
+  GreenlightHttpRequestHandler "1" *-- RequestHandlerInstanceMap : uses
+  GreenlightHttpRequestHandler "1" *-- ErrorHandler : uses
+#+end_src
