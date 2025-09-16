@@ -3,12 +3,14 @@ from collections.abc import Callable
 from http import server
 from typing import Dict
 
-from http_router import InvalidMethodError, NotFoundError
+from http_router import InvalidMethodError, NotFoundError, Router
 
 from .errors import ErrorHandler
 from .helper_types import Application
 from .middleware import handle_http_error
-from .router import router
+
+
+router = Router()
 
 
 class RequestHandlerInstanceMap:

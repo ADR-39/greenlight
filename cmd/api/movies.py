@@ -8,7 +8,7 @@ from core.data.movies import (Movie, MoviesModel, MovieUpdate,
 from .errors import ErrorHandler
 from .helpers import (JsonHelper, JsonReadException, ParamExtractor,
                       PathParamExtractorStrategy, QueryParamExtractorStrategy)
-from .router import router
+from .servers import router
 
 
 class MoviesApi:
