@@ -6,8 +6,8 @@ from core.data.movies import (Movie, MoviesModel, MovieUpdate,
                               PaginationFilters, RecordNotFoundError)
 
 from .errors import ErrorHandler
-from .helpers import (JsonHelper, JsonReadException, ParamExtractor,
-                      PathParamExtractorStrategy, QueryParamExtractorStrategy)
+from .helpers import (JsonHelper, ParamExtractor, PathParamExtractorStrategy,
+                      QueryParamExtractorStrategy)
 from .servers import router
 
 
@@ -71,22 +71,18 @@ class MoviesApi:
 
     @router.router('/v1/movies', methods=['POST'])
     def create_movie(self, handler: server.BaseHTTPRequestHandler):
-        try:
-            input = self._json_helper.read_json(handler)
-            movie = Movie(**input)
-            self._movies_model.insert(movie)
+        input = self._json_helper.read_json(handler)
+        movie = Movie(**input)
+        self._movies_model.insert(movie)
 
-            self._json_helper.write_json(
-                status=http.HTTPStatus.OK,
-                data={
-                    "movie": movie.model_dump(include={'id', 'created_at', 'version'})
-                },
-                handler=handler,
-                headers={"Location": f"/v1/movies/{movie.id}"}
-            )
-
-        except JsonReadException as e:
-            self._error_handler.send_error_response(e.status, handler, e.msg)
+        self._json_helper.write_json(
+            status=http.HTTPStatus.OK,
+            data={
+                "movie": movie.model_dump(include={'id', 'created_at', 'version'})
+            },
+            handler=handler,
+            headers={"Location": f"/v1/movies/{movie.id}"}
+        )
 
     @router.router(MOVIES_ID_PAT, methods=['PATCH'])
     def update_movie(self, handler: server.BaseHTTPRequestHandler):

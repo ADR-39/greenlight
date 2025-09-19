@@ -5,6 +5,7 @@ from typing import Callable
 from dependency_injector.wiring import Provide, inject
 from pydantic import ValidationError
 
+from .helpers import JsonReadException
 from .errors import ErrorHandler
 from .exceptions import RecordNotFoundError
 
@@ -18,6 +19,8 @@ def handle_http_error(
     def wrapper(self, handler: server.BaseHTTPRequestHandler):
         try:
             controller(self, handler)
+        except JsonReadException as e:
+            self._error_handler.send_error_response(e.status, handler, e.msg)
         except RecordNotFoundError as e:
             error_handler.send_not_found_response(handler)
         except ValidationError as e:

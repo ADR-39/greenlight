@@ -6,12 +6,7 @@ from http import server
 from typing import Mapping, override
 from urllib.parse import ParseResult, parse_qs, urlparse
 
-
-class JsonReadException(RuntimeError):
-    def __init__(self, msg: str, /, status=http.HTTPStatus.BAD_REQUEST):
-        super().__init__(msg, status)
-        self.status = status
-        self.msg = msg
+from .exceptions import JsonReadException
 
 
 class JsonHelper:
