@@ -3,12 +3,11 @@ from collections.abc import Callable
 from http import server
 from typing import Dict
 
-from http_router import InvalidMethodError, NotFoundError, Router
+from http_router import Router
 
 from .errors import ErrorHandler
 from .helper_types import Application
-from .middleware import handle_http_error
-
+from .middleware import handle_http_error, rate_limit
 
 router = Router()
 
@@ -53,23 +52,22 @@ class GreenlightHttpRequestHandler(server.BaseHTTPRequestHandler):
         self._error_handler = error_handler
         super().__init__(*args) # NOTE: delay after app assignment
 
+    @rate_limit
+    @handle_http_error
+    def router_adapter(self, handler: server.BaseHTTPRequestHandler):
+        match = router(handler.path, method=handler.command)
+        fn = match.target
+        if not fn:
+            return
+
+        inst = self._req_inst_map.get(fn)
+        if not inst:
+            return
+
+        return fn(inst, handler)
 
     def handle_request(self):
-        try:
-            match = router(self.path, method=self.command)
-            fn = match.target
-            if not fn:
-                return
-
-            inst = self._req_inst_map.get(fn)
-            if not inst:
-                return
-
-            handle_http_error(fn)(inst, self)
-        except NotFoundError:
-            self._error_handler.send_not_found_response(self)
-        except InvalidMethodError:
-            self._error_handler.send_method_not_allowed_response(self)
+        self.router_adapter(self)
 
     # support all required http methods
     def do_GET(self):    self.handle_request()

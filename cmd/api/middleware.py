@@ -2,18 +2,16 @@ import functools
 from http import server
 from typing import Callable
 
-from dependency_injector.wiring import Provide, inject
+from http_router import InvalidMethodError, NotFoundError
 from pydantic import ValidationError
+from token_bucket import Limiter, MemoryStorage
 
-from .helpers import JsonReadException
-from .errors import ErrorHandler
 from .exceptions import RecordNotFoundError
+from .helpers import JsonReadException
 
 
-@inject
 def handle_http_error(
         controller: Callable,
-        error_handler: ErrorHandler=Provide['error_handler']
 ):
     @functools.wraps(controller)
     def wrapper(self, handler: server.BaseHTTPRequestHandler):
@@ -22,13 +20,35 @@ def handle_http_error(
         except JsonReadException as e:
             self._error_handler.send_error_response(e.status, handler, e.msg)
         except RecordNotFoundError as e:
-            error_handler.send_not_found_response(handler)
+            self._error_handler.send_not_found_response(handler)
         except ValidationError as e:
             msg = e.errors()[0]['msg']
-            error_handler.send_bad_request_response(handler, msg=msg)
+            self._error_handler.send_bad_request_response(handler, msg=msg)
+        except NotFoundError:
+            self._error_handler.send_not_found_response(self)
+        except InvalidMethodError:
+            self._error_handler.send_method_not_allowed_response(self)
         except Exception as e:
             print(type(e))
             print(e)
-            error_handler.send_internal_server_error_response(handler)
+            self._error_handler.send_internal_server_error_response(handler)
+
+    return wrapper
+
+
+def rate_limit(
+        controller: Callable,
+):
+    # TODO use flags?
+    limiter = Limiter(.5, 4, MemoryStorage())
+
+    # TODO use mutliprocessing to branch out a cleaner process for every n seconds
+
+    @functools.wraps(controller)
+    def wrapper(self, handler: server.BaseHTTPRequestHandler):
+        if not limiter.consume(handler.client_address[0]):
+            return self._error_handler.send_rate_limit_exceeded_response(handler)
+
+        return controller(self, handler)
 
     return wrapper
