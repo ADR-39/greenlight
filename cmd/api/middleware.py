@@ -62,7 +62,7 @@ def rate_limit(
 
             time.sleep(60.)
 
-    threading.Thread(target=clean_limiter_clients).start()
+    threading.Thread(target=clean_limiter_clients, daemon=True).start()
 
     @functools.wraps(controller)
     def wrapper(self, handler: server.BaseHTTPRequestHandler):
