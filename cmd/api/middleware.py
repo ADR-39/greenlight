@@ -1,13 +1,19 @@
+import logging
 import functools
+import threading
 from http import server
 from typing import Callable
 
 from http_router import InvalidMethodError, NotFoundError
 from pydantic import ValidationError
-from token_bucket import Limiter, MemoryStorage
+from token_bucket.storage import time
 
 from .exceptions import RecordNotFoundError
 from .helpers import JsonReadException
+from .limiters import TrackingLimiter
+
+
+logger = logging.getLogger(__name__)
 
 
 def handle_http_error(
@@ -39,16 +45,30 @@ def handle_http_error(
 def rate_limit(
         controller: Callable,
 ):
-    # TODO use flags?
-    limiter = Limiter(.5, 4, MemoryStorage())
+    limiter = TrackingLimiter(.5, 4)
+    lock = threading.Lock()
 
-    # TODO use mutliprocessing to branch out a cleaner process for every n seconds
+    def clean_limiter_clients():
+        while True:
+            logger.info('starting rate limiter')
+            with lock:
+                for bucket in limiter.clients():
+                    print(bucket)
+                    delta = time.monotonic() - bucket.timestamp
+
+                    if delta > 3 * 60:
+                        limiter.remove_client(bucket.addr)
+
+            time.sleep(60.)
+
+    threading.Thread(target=clean_limiter_clients).start()
 
     @functools.wraps(controller)
     def wrapper(self, handler: server.BaseHTTPRequestHandler):
-        if not limiter.consume(handler.client_address[0]):
-            return self._error_handler.send_rate_limit_exceeded_response(handler)
+        with lock:
+            if not limiter.consume(handler.client_address[0]):
+                return self._error_handler.send_rate_limit_exceeded_response(handler)
 
-        return controller(self, handler)
+            return controller(self, handler)
 
     return wrapper
