@@ -7,6 +7,7 @@ from typing import Callable
 from http_router import InvalidMethodError, NotFoundError
 from pydantic import ValidationError
 from token_bucket.storage import time
+from psycopg2.errors import UniqueViolation
 
 from .exceptions import RecordNotFoundError
 from .helpers import JsonReadException
@@ -34,6 +35,10 @@ def handle_http_error(
             self._error_handler.send_not_found_response(self)
         except InvalidMethodError:
             self._error_handler.send_method_not_allowed_response(self)
+        # TODO: use UserDuplicateEmailError with custom error message instead!
+        except UniqueViolation as e:
+            logger.info(e)
+            self._error_handler.send_failed_validation_response(self, e.pgerror)
         except Exception as e:
             print(type(e))
             print(e)

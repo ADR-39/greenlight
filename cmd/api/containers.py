@@ -1,6 +1,9 @@
 import psycopg2
+from cmd.api.users import UsersApi
 from core.data.movies import MoviesModel
 from dependency_injector import containers, providers
+
+from core.data.users import UserModel
 
 from .errors import ErrorHandler
 from .healthcheck import HealthcheckApi
@@ -45,11 +48,23 @@ class Container(containers.DeclarativeContainer):
         conn=conn,
     )
 
+    user_model = providers.Singleton(
+        UserModel,
+        conn=conn,
+    )
+
     movies_api = providers.Singleton(
         MoviesApi,
         json_helper=json_helper,
         error_handler=error_handler,
         movies_model=movies_model,
+    )
+
+    users_api = providers.Singleton(
+        UsersApi,
+        json_helper=json_helper,
+        error_handler=error_handler,
+        user_model=user_model,
     )
 
     healthcheck_api = providers.Singleton(HealthcheckApi, app=app)
@@ -58,4 +73,5 @@ class Container(containers.DeclarativeContainer):
         RequestHandlerInstanceMap,
         movies_api,
         healthcheck_api,
+        users_api,
     )

@@ -7,18 +7,7 @@ import psycopg2
 from pydantic import BaseModel, Field, field_serializer, model_validator
 
 from .runtime import Runtime
-
-
-class ValidationErrors:
-    errors: dict[str, list[str]] = {}
-
-    def add_error(self, key: str, message: str):
-        if key not in self.errors:
-            self.errors[key] = []
-        self.errors[key].append(message)
-
-    def __bool__(self):
-        return bool(self.errors)
+from .validation import ValidationErrors
 
 
 class _MovieValidator:
