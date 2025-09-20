@@ -1,11 +1,10 @@
-from dependency_injector import containers, providers
 import psycopg2
-
 from core.data.movies import MoviesModel
+from dependency_injector import containers, providers
 
 from .errors import ErrorHandler
 from .healthcheck import HealthcheckApi
-from .helper_types import Application, Config
+from .helper_types import Application, Config, LimiterOptions
 from .helpers import JsonHelper
 from .movies import MoviesApi
 from .servers import RequestHandlerInstanceMap
@@ -27,6 +26,12 @@ class Container(containers.DeclarativeContainer):
             Config,
             port=config.port,
             env=config.env,
+            limiter=providers.Factory(
+                LimiterOptions,
+                rate=config.limiter_rate,
+                burst=config.limiter_burst,
+                enabled=config.limiter_enabled,
+            ),
         )
     )
 

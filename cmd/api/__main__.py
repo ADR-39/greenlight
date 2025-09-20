@@ -35,6 +35,15 @@ def parse_args():
     argparser.add_argument('--env', type=str, default='development',
                         help="Environment (staging|development|production)",
                         choices=['staging', 'development', 'production'])
+
+    limiter_grp = argparser.add_argument_group('limiter', 'Rate limiting options')
+    limiter_grp.add_argument('--limiter-rps', type=int, default=2, dest='limiter_rate',
+                             help="Rate limiter maximum requests per second")
+    limiter_grp.add_argument('--limiter-burst', type=int, default=4, dest='limiter_burst',
+                             help="Rate limiter maximum burst")
+    limiter_grp.add_argument('--limiter-enabled', action='store_true', default=True,
+                             dest='limiter_enabled', help="Enable rate limiter")
+
     args = argparser.parse_args(sys.argv[1:])
     return args
 
