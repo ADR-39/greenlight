@@ -45,19 +45,20 @@ def handle_http_error(
 def rate_limit(
         controller: Callable,
 ):
-    limiter = TrackingLimiter(.5, 4)
+    limiter = None
     lock = threading.Lock()
 
     def clean_limiter_clients():
         while True:
             logger.info('starting rate limiter')
-            with lock:
-                for bucket in limiter.clients():
-                    print(bucket)
-                    delta = time.monotonic() - bucket.timestamp
+            if limiter:
+                with lock:
+                    for bucket in limiter.clients():
+                        print(bucket)
+                        delta = time.monotonic() - bucket.timestamp
 
-                    if delta > 3 * 60:
-                        limiter.remove_client(bucket.addr)
+                        if delta > 3 * 60:
+                            limiter.remove_client(bucket.addr)
 
             time.sleep(60.)
 
@@ -66,7 +67,12 @@ def rate_limit(
     @functools.wraps(controller)
     def wrapper(self, handler: server.BaseHTTPRequestHandler):
         with lock:
-            if not limiter.consume(handler.client_address[0]):
+            nonlocal limiter
+            limiter_opts = handler._app.config.limiter
+            if not limiter and limiter_opts.enabled:
+                limiter = TrackingLimiter(limiter_opts.rate, limiter_opts.burst)
+
+            if limiter and not limiter.consume(handler.client_address[0]):
                 return self._error_handler.send_rate_limit_exceeded_response(handler)
 
             return controller(self, handler)
